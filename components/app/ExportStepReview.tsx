@@ -62,7 +62,7 @@ export function ExportStepReview({
   if (readyBlob) {
     return (
       <div className="surface-card mt-6 flex flex-col items-center gap-5 p-6 text-center sm:p-8">
-        <div className="flex size-14 items-center justify-center rounded-2xl bg-[var(--accent)] text-white shadow-md">
+        <div className="flex size-14 items-center justify-center rounded-2xl bg-[var(--accent)] text-[var(--accent-foreground)] shadow-md">
           <CheckCircle2 size={32} />
         </div>
 

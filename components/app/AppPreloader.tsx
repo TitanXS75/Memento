@@ -65,9 +65,9 @@ export function AppPreloader({
           : 'opacity-100'
       }`}
     >
-      {/* Brand Icon Mark - Theme purple background */}
-      <div className="mb-5 flex size-14 sm:size-16 items-center justify-center rounded-2xl bg-[var(--accent)] text-white shadow-lg shadow-[var(--accent)]/20 transition-transform duration-300">
-        <Logo className="size-7 sm:size-8 text-white" />
+      {/* Brand Icon Mark - Theme accent background */}
+      <div className="mb-5 flex size-14 sm:size-16 items-center justify-center rounded-2xl bg-[var(--accent)] text-[var(--accent-foreground)] shadow-lg shadow-[var(--accent)]/20 transition-transform duration-300">
+        <Logo className="size-7 sm:size-8 text-[var(--accent-foreground)]" />
       </div>
 
       {/* Brand Title - Same font-sans as inside the app */}

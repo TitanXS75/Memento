@@ -13,14 +13,20 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'light',
-  themeColor: '#f7f6f2',
+  themeColor: '#f5f3f8',
+  viewportFit: 'cover',
   userScalable: false,
 }
+
+const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem('memento-theme');var t=s==='dark'?'dark':'light';var c=t==='dark'?'#101010':'#f5f3f8';var r=document.documentElement;r.dataset.theme=t;r.style.colorScheme=t;var m=document.querySelector('meta[name="theme-color"]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.appendChild(m);}m.setAttribute('content',c);var cs=document.querySelector('meta[name="color-scheme"]');if(!cs){cs=document.createElement('meta');cs.name='color-scheme';document.head.appendChild(cs);}cs.setAttribute('content',t);}catch(e){}})();`
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" data-theme="light" suppressHydrationWarning>
+      <head>
+        <meta name="color-scheme" content="light" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className={`${dmSans.variable} ${instrumentSerif.variable} antialiased`}>
         <AppPreloader />
         {children}

@@ -16,6 +16,7 @@ import {
   requestStorageAndMediaPermissions,
   type StorageStats,
 } from '@/lib/services/storage'
+import { initTheme } from '@/lib/store/ui'
 
 type OnboardingStep = 'name' | 'permissions' | 'ready'
 
@@ -27,6 +28,7 @@ export default function OnboardingPage() {
   const [calcStatusText, setCalcStatusText] = useState('')
 
   useEffect(() => {
+    initTheme()
     try {
       const saved = localStorage.getItem('memento-profile')
       if (saved) {

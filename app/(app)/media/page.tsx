@@ -318,14 +318,14 @@ export default function MediaPage() {
             aria-label="Filter by date"
             className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
               dateFilter !== 'all' || showFilterBar
-                ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]'
                 : 'border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:border-[var(--accent)]'
             }`}
           >
             <Filter size={13} aria-hidden="true" />
             <span>Dates</span>
             {dateFilter !== 'all' && (
-              <span className="size-1.5 rounded-full bg-white" />
+              <span className="size-1.5 rounded-full bg-[var(--accent-foreground)]" />
             )}
           </button>
           <button
@@ -392,13 +392,13 @@ export default function MediaPage() {
               onClick={() => setViewMode('dates')}
               className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-medium transition ${
                 viewMode === 'dates'
-                  ? 'bg-[var(--accent)] text-white shadow-xs'
+                  ? 'bg-[var(--accent)] text-[var(--accent-foreground)] shadow-xs'
                   : 'text-[var(--muted)] hover:text-[var(--foreground)]'
               }`}
             >
               <Calendar size={13} />
               <span>Dates View</span>
-              <span className="rounded-full bg-black/15 dark:bg-white/15 px-1.5 py-0.2 text-[10px]">
+              <span className="rounded-full bg-black/15 px-1.5 py-0.2 text-[10px]">
                 {allDatesList.length}
               </span>
             </button>
@@ -407,13 +407,13 @@ export default function MediaPage() {
               onClick={() => setViewMode('grid')}
               className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-medium transition ${
                 viewMode === 'grid'
-                  ? 'bg-[var(--accent)] text-white shadow-xs'
+                  ? 'bg-[var(--accent)] text-[var(--accent-foreground)] shadow-xs'
                   : 'text-[var(--muted)] hover:text-[var(--foreground)]'
               }`}
             >
               <ImageIcon size={13} />
               <span>Media Grid</span>
-              <span className="rounded-full bg-black/15 dark:bg-white/15 px-1.5 py-0.2 text-[10px]">
+              <span className="rounded-full bg-black/15 px-1.5 py-0.2 text-[10px]">
                 {images.length + videos.length}
               </span>
             </button>
@@ -456,7 +456,7 @@ export default function MediaPage() {
                   <div
                     className={`flex size-10 items-center justify-center rounded-xl transition ${
                       activeBlock === 'images'
-                        ? 'bg-[var(--accent)] text-white'
+                        ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
                         : 'bg-[var(--surface-strong)] text-[var(--muted)]'
                     }`}
                   >
@@ -488,7 +488,7 @@ export default function MediaPage() {
                   <div
                     className={`flex size-10 items-center justify-center rounded-xl transition ${
                       activeBlock === 'videos'
-                        ? 'bg-[var(--accent)] text-white'
+                        ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
                         : 'bg-[var(--surface-strong)] text-[var(--muted)]'
                     }`}
                   >
@@ -547,7 +547,7 @@ export default function MediaPage() {
                       onClick={() => setDateFilter(id)}
                       className={`rounded-full px-3 py-1 text-xs transition ${
                         dateFilter === id
-                          ? 'bg-[var(--accent)] text-white font-medium'
+                          ? 'bg-[var(--accent)] text-[var(--accent-foreground)] font-medium'
                           : 'bg-[var(--surface-strong)] text-[var(--muted)] hover:text-[var(--foreground)]'
                       }`}
                     >

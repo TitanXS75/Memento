@@ -404,7 +404,7 @@ export default function ZipExtractorPage() {
                           <div
                             className={`flex size-5 items-center justify-center rounded-full border transition ${
                               isSelected
-                                ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                                ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]'
                                 : 'border-[var(--border)] bg-[var(--surface-strong)]'
                             }`}
                           >

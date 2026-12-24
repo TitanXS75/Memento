@@ -190,7 +190,10 @@ export function MediaLightboxModal<T extends LightboxItem = LightboxItem>({
       onTouchEnd={handleTouchEnd}
     >
       {/* Top Floating Glass Header */}
-      <header className="absolute top-0 inset-x-0 z-30 flex items-center justify-between p-3 sm:p-5 bg-gradient-to-b from-black/85 via-black/40 to-transparent">
+      <header
+        className="absolute top-0 inset-x-0 z-30 flex items-center justify-between p-3 sm:p-5 bg-gradient-to-b from-black/85 via-black/40 to-transparent"
+        style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top, 0px))' }}
+      >
         <div className="flex items-center gap-3 min-w-0 pr-2">
           <button
             type="button"
@@ -215,7 +218,7 @@ export function MediaLightboxModal<T extends LightboxItem = LightboxItem>({
               onClick={() => setIsZoomed((z) => !z)}
               aria-label={isZoomed ? 'Zoom out' : 'Zoom in'}
               className={`flex size-9 items-center justify-center rounded-full transition backdrop-blur-md ${
-                isZoomed ? 'bg-[var(--accent)] text-white' : 'bg-white/10 hover:bg-white/20 text-white/90'
+                isZoomed ? 'bg-[var(--accent)] text-[var(--accent-foreground)]' : 'bg-white/10 hover:bg-white/20 text-white/90'
               }`}
             >
               {isZoomed ? <ZoomOut size={16} /> : <ZoomIn size={16} />}
@@ -227,7 +230,7 @@ export function MediaLightboxModal<T extends LightboxItem = LightboxItem>({
             onClick={() => setShowInfo((s) => !s)}
             aria-label={showInfo ? 'Hide details' : 'Show details'}
             className={`flex size-9 items-center justify-center rounded-full transition backdrop-blur-md ${
-              showInfo ? 'bg-[var(--accent)] text-white' : 'bg-white/10 hover:bg-white/20 text-white/90'
+              showInfo ? 'bg-[var(--accent)] text-[var(--accent-foreground)]' : 'bg-white/10 hover:bg-white/20 text-white/90'
             }`}
           >
             <Info size={16} aria-hidden="true" />
@@ -302,17 +305,20 @@ export function MediaLightboxModal<T extends LightboxItem = LightboxItem>({
       </main>
 
       {/* Floating Bottom Action Bar */}
-      <footer className="absolute bottom-0 inset-x-0 z-30 flex items-center justify-between p-3 sm:p-5 bg-gradient-to-t from-black/85 via-black/40 to-transparent">
+      <footer
+        className="absolute bottom-0 inset-x-0 z-30 flex items-center justify-between p-3 sm:p-5 bg-gradient-to-t from-black/85 via-black/40 to-transparent"
+        style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}
+      >
         <div className="flex items-center gap-2">
           {onSetCover && isPhoto && (
             <button
               type="button"
               onClick={() => onSetCover(item)}
               className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold backdrop-blur-md transition active:scale-95 ${
-                isCover ? 'bg-[var(--accent)] text-white' : 'bg-white/15 hover:bg-white/25 text-white'
+                isCover ? 'bg-[var(--accent)] text-[var(--accent-foreground)]' : 'bg-white/15 hover:bg-white/25 text-white'
               }`}
             >
-              <Star size={13} className={isCover ? 'fill-white' : ''} aria-hidden="true" />
+              <Star size={13} className={isCover ? 'fill-current' : ''} aria-hidden="true" />
               <span>{isCover ? 'Cover Photo' : 'Set as Cover'}</span>
             </button>
           )}

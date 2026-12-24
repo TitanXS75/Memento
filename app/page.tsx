@@ -3,11 +3,13 @@
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Logo } from '@/components/app/Logo'
+import { initTheme } from '@/lib/store/ui'
 
 export default function RootPage() {
   const router = useRouter()
 
   useEffect(() => {
+    initTheme()
     try {
       const savedProfile = localStorage.getItem('memento-profile')
       if (savedProfile) {

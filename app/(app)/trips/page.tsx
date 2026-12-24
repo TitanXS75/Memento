@@ -73,7 +73,7 @@ export default function TripsPage() {
             <Package size={16} aria-hidden="true" />
             <span>Archives</span>
             {archives.length > 0 && (
-              <span className="rounded-full bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-semibold text-white">
+              <span className="rounded-full bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-foreground)]">
                 {archives.length}
               </span>
             )}

@@ -81,7 +81,7 @@ export function TripMediaGallery({
             type="button"
             onClick={() => setFilterType('all')}
             className={`rounded-full px-3 py-1 font-medium transition ${
-              filterType === 'all' ? 'bg-[var(--accent)] text-white' : 'text-[var(--muted)] hover:text-[var(--foreground)]'
+              filterType === 'all' ? 'bg-[var(--accent)] text-[var(--accent-foreground)]' : 'text-[var(--muted)] hover:text-[var(--foreground)]'
             }`}
           >
             All ({mediaItems.length})
@@ -90,7 +90,7 @@ export function TripMediaGallery({
             type="button"
             onClick={() => setFilterType('photo')}
             className={`flex items-center gap-1 rounded-full px-3 py-1 font-medium transition ${
-              filterType === 'photo' ? 'bg-[var(--accent)] text-white' : 'text-[var(--muted)] hover:text-[var(--foreground)]'
+              filterType === 'photo' ? 'bg-[var(--accent)] text-[var(--accent-foreground)]' : 'text-[var(--muted)] hover:text-[var(--foreground)]'
             }`}
           >
             <ImageIcon size={12} />
@@ -100,7 +100,7 @@ export function TripMediaGallery({
             type="button"
             onClick={() => setFilterType('video')}
             className={`flex items-center gap-1 rounded-full px-3 py-1 font-medium transition ${
-              filterType === 'video' ? 'bg-[var(--accent)] text-white' : 'text-[var(--muted)] hover:text-[var(--foreground)]'
+              filterType === 'video' ? 'bg-[var(--accent)] text-[var(--accent-foreground)]' : 'text-[var(--muted)] hover:text-[var(--foreground)]'
             }`}
           >
             <Video size={12} />
@@ -175,12 +175,12 @@ export function TripMediaGallery({
                             onClick={() => onSetCover(item)}
                             className={`absolute left-2 top-2 z-10 flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-semibold transition ${
                               isCover
-                                ? 'bg-[var(--accent)] text-white shadow-xs'
+                                ? 'bg-[var(--accent)] text-[var(--accent-foreground)] shadow-xs'
                                 : 'bg-black/60 text-white opacity-0 group-hover:opacity-100 hover:bg-black/80'
                             }`}
                             title={isCover ? 'Cover photo' : 'Set as cover'}
                           >
-                            <Star size={10} className={isCover ? 'fill-white' : ''} />
+                            <Star size={10} className={isCover ? 'fill-current' : ''} />
                             <span>{isCover ? 'Cover' : 'Set cover'}</span>
                           </button>
                         )}
