@@ -49,14 +49,15 @@ export const useUiStore = create<UiState>((set, get) => ({
   },
 }))
 
-/** Call once on app mount to restore persisted theme. */
+/** Call once on app mount to restore persisted theme (defaults to light). */
 export function initTheme(): void {
   try {
-    const saved = localStorage.getItem('memento-theme') as Theme | null
-    const theme: Theme = saved ?? 'light'
+    const saved = localStorage.getItem('memento-theme')
+    const theme: Theme = saved === 'dark' ? 'dark' : 'light'
     document.documentElement.dataset.theme = theme
     useUiStore.setState({ theme })
   } catch {
-    // ignore
+    document.documentElement.dataset.theme = 'light'
+    useUiStore.setState({ theme: 'light' })
   }
 }

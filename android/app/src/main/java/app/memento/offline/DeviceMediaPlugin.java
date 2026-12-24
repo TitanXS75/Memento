@@ -1,7 +1,6 @@
 package app.memento.offline;
 
 import android.Manifest;
-import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.Context;
@@ -9,6 +8,9 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.MediaStore;
@@ -49,6 +51,11 @@ import android.os.Environment;
     }
 )
 public class DeviceMediaPlugin extends Plugin {
+
+    private static final int GRID_THUMB_MAX_DIM = 512;
+    private static final int GRID_THUMB_QUALITY = 85;
+    private static final int PREVIEW_MAX_DIM = 1280;
+    private static final int PREVIEW_QUALITY = 90;
 
     private boolean isMediaAccessGranted() {
         Context ctx = getContext();
@@ -176,7 +183,8 @@ public class DeviceMediaPlugin extends Plugin {
         JSArray imagesArray = new JSArray();
         JSArray videosArray = new JSArray();
 
-        ContentResolver resolver = getContext().getContentResolver();
+        Context ctx = getContext();
+        ContentResolver resolver = ctx.getContentResolver();
 
         // 1. Fetch Images
         if ("all".equals(type) || "images".equals(type)) {
@@ -234,7 +242,10 @@ public class DeviceMediaPlugin extends Plugin {
                         item.put("uri", itemUri.toString());
 
                         if (includeThumbnails) {
-                            String thumb = loadBase64Thumbnail(resolver, itemUri, 160, 160);
+                            String thumb = resolveThumbnailPath(
+                                ctx, resolver, itemUri, "img", id, size, false, orient,
+                                GRID_THUMB_MAX_DIM, GRID_THUMB_QUALITY
+                            );
                             if (thumb != null) {
                                 item.put("thumbnail", thumb);
                             }
@@ -305,7 +316,10 @@ public class DeviceMediaPlugin extends Plugin {
                         item.put("uri", itemUri.toString());
 
                         if (includeThumbnails) {
-                            String thumb = loadBase64Thumbnail(resolver, itemUri, 160, 160);
+                            String thumb = resolveThumbnailPath(
+                                ctx, resolver, itemUri, "vid", id, size, true, 0,
+                                GRID_THUMB_MAX_DIM, GRID_THUMB_QUALITY
+                            );
                             if (thumb != null) {
                                 item.put("thumbnail", thumb);
                             }
@@ -325,65 +339,221 @@ public class DeviceMediaPlugin extends Plugin {
         call.resolve(result);
     }
 
-    private String loadBase64Thumbnail(ContentResolver resolver, Uri uri, int w, int h) {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                int thumbW = Math.max(80, Math.min(w, 200));
-                int thumbH = Math.max(80, Math.min(h, 200));
-                Bitmap bmp = resolver.loadThumbnail(uri, new Size(thumbW, thumbH), null);
-                if (bmp != null) {
-                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                    bmp.compress(Bitmap.CompressFormat.JPEG, 60, baos);
-                    bmp.recycle();
-                    byte[] bytes = baos.toByteArray();
-                    return "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP);
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return null;
-    }
-
     @PluginMethod
-    public void openNearbyServices(PluginCall call) {
-        String text = call.getString("text", "Memento — Share memories offline");
-        String title = call.getString("title", "Quick Share / Nearby");
+    public void getMediaPreview(PluginCall call) {
+        String uriStr = call.getString("uri");
+        if (uriStr == null || uriStr.isEmpty()) {
+            call.reject("URI is required");
+            return;
+        }
+
+        String idStr = call.getString("id", "0");
+        long id;
+        try {
+            id = Long.parseLong(idStr);
+        } catch (NumberFormatException ignored) {
+            id = Math.abs((long) uriStr.hashCode());
+        }
+
+        long size = call.getData().optLong("size", 0L);
+        boolean isVideo = "video".equals(call.getString("type", "photo"));
+        int orientation = call.getInt("orientation", 0);
+        int maxSize = call.getInt("maxSize", PREVIEW_MAX_DIM);
+        maxSize = Math.max(512, Math.min(maxSize, 1920));
 
         Context ctx = getContext();
+        Uri uri = Uri.parse(uriStr);
+        String prefix = isVideo ? "vprev" : "iprev";
+        String path = resolveThumbnailPath(
+            ctx,
+            ctx.getContentResolver(),
+            uri,
+            prefix,
+            id,
+            size,
+            isVideo,
+            orientation,
+            maxSize,
+            PREVIEW_QUALITY
+        );
+
+        JSObject res = new JSObject();
+        if (path != null) {
+            res.put("thumbnail", path);
+        }
+        call.resolve(res);
+    }
+
+    private String resolveThumbnailPath(
+        Context ctx,
+        ContentResolver resolver,
+        Uri uri,
+        String prefix,
+        long id,
+        long size,
+        boolean isVideo,
+        int orientation,
+        int maxDim,
+        int quality
+    ) {
+        File thumbsDir = new File(ctx.getCacheDir(), "thumbs");
+        if (!thumbsDir.exists() && !thumbsDir.mkdirs()) {
+            return null;
+        }
+
+        String filename = prefix + "_" + id + "_" + size + "_" + maxDim + ".jpg";
+        File cacheFile = new File(thumbsDir, filename);
+        if (cacheFile.exists() && cacheFile.length() > 0) {
+            return cacheFile.getAbsolutePath();
+        }
+
+        File tempFile = new File(thumbsDir, filename + "." + Thread.currentThread().getId() + ".tmp");
+        Bitmap bmp = null;
         try {
-            // Attempt Google Play Services direct Nearby / Quick Share activity
-            Intent directIntent = new Intent();
-            directIntent.setAction(Intent.ACTION_SEND);
-            directIntent.setType("text/plain");
-            directIntent.putExtra(Intent.EXTRA_TEXT, text);
-            directIntent.setComponent(new ComponentName(
-                "com.google.android.gms",
-                "com.google.android.gms.nearby.sharing.ShareSheetActivity"
-            ));
-            directIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            ctx.startActivity(directIntent);
+            int minAcceptable = Math.min(maxDim, 320);
 
-            JSObject res = new JSObject();
-            res.put("success", true);
-            res.put("method", "quick_share_direct");
-            call.resolve(res);
-            return;
-        } catch (Throwable directEx) {
-            // Fallback to Android system share sheet with Quick Share / Nearby pinned at top
+            // 1. Android Q+: try system thumbnail loader first
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                try {
+                    bmp = resolver.loadThumbnail(uri, new Size(maxDim, maxDim), null);
+                    if (bmp != null && Math.max(bmp.getWidth(), bmp.getHeight()) < minAcceptable) {
+                        bmp.recycle();
+                        bmp = null;
+                    }
+                } catch (Throwable ignored) {
+                    if (bmp != null && !bmp.isRecycled()) {
+                        bmp.recycle();
+                    }
+                    bmp = null;
+                }
+            }
+
+            // 2. Fallback: decode directly from original media (crisp on all API levels & OEMs)
+            if (bmp == null) {
+                if (isVideo) {
+                    bmp = decodeVideoFrame(ctx, uri, maxDim);
+                } else {
+                    bmp = decodeSampledImage(resolver, uri, maxDim, orientation);
+                }
+            }
+
+            if (bmp == null) {
+                return null;
+            }
+
+            // 3. Scale largest edge down to maxDim while preserving aspect ratio
+            int bw = bmp.getWidth();
+            int bh = bmp.getHeight();
+            int largest = Math.max(bw, bh);
+            if (largest > maxDim && bw > 0 && bh > 0) {
+                float scale = (float) maxDim / (float) largest;
+                int targetW = Math.max(1, Math.round(bw * scale));
+                int targetH = Math.max(1, Math.round(bh * scale));
+                Bitmap scaled = Bitmap.createScaledBitmap(bmp, targetW, targetH, true);
+                if (scaled != bmp) {
+                    bmp.recycle();
+                    bmp = scaled;
+                }
+            }
+
+            // 4. Compress and write atomically to disk cache
+            try (FileOutputStream fos = new FileOutputStream(tempFile)) {
+                boolean ok = bmp.compress(Bitmap.CompressFormat.JPEG, quality, fos);
+                fos.flush();
+                if (!ok) {
+                    tempFile.delete();
+                    return null;
+                }
+            }
+
+            if (!tempFile.renameTo(cacheFile)) {
+                tempFile.delete();
+                if (cacheFile.exists() && cacheFile.length() > 0) {
+                    return cacheFile.getAbsolutePath();
+                }
+                return null;
+            }
+
+            return cacheFile.getAbsolutePath();
+        } catch (Throwable e) {
+            if (tempFile.exists()) {
+                tempFile.delete();
+            }
+            Logger.warn("DeviceMediaPlugin thumbnail failed for " + uri + ": " + e.getMessage());
+            return null;
+        } finally {
+            if (bmp != null && !bmp.isRecycled()) {
+                bmp.recycle();
+            }
+        }
+    }
+
+    private Bitmap decodeSampledImage(ContentResolver resolver, Uri uri, int maxDim, int orientation) {
+        try {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            try (InputStream is = resolver.openInputStream(uri)) {
+                if (is == null) return null;
+                BitmapFactory.decodeStream(is, null, bounds);
+            }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+
+            int inSampleSize = 1;
+            int maxOut = Math.max(bounds.outWidth, bounds.outHeight);
+            while ((maxOut / inSampleSize) > maxDim * 2) {
+                inSampleSize *= 2;
+            }
+
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = inSampleSize;
+            opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+            Bitmap decoded;
+            try (InputStream is = resolver.openInputStream(uri)) {
+                if (is == null) return null;
+                decoded = BitmapFactory.decodeStream(is, null, opts);
+            }
+            if (decoded == null) return null;
+
+            int rotation = ((orientation % 360) + 360) % 360;
+            if (rotation != 0) {
+                Matrix matrix = new Matrix();
+                matrix.postRotate(rotation);
+                Bitmap rotated = Bitmap.createBitmap(
+                    decoded, 0, 0, decoded.getWidth(), decoded.getHeight(), matrix, true
+                );
+                if (rotated != decoded) {
+                    decoded.recycle();
+                    decoded = rotated;
+                }
+            }
+            return decoded;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private Bitmap decodeVideoFrame(Context ctx, Uri uri, int maxDim) {
+        MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+        try {
+            retriever.setDataSource(ctx, uri);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                Bitmap scaled = retriever.getScaledFrameAtTime(
+                    -1L,
+                    MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                    maxDim,
+                    maxDim
+                );
+                if (scaled != null) return scaled;
+            }
+            Bitmap frame = retriever.getFrameAtTime(-1L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+            if (frame != null) return frame;
+            return retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+        } catch (Throwable ignored) {
+            return null;
+        } finally {
             try {
-                Intent sendIntent = new Intent(Intent.ACTION_SEND);
-                sendIntent.setType("text/plain");
-                sendIntent.putExtra(Intent.EXTRA_TEXT, text);
-                Intent chooser = Intent.createChooser(sendIntent, title);
-                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                ctx.startActivity(chooser);
-
-                JSObject res = new JSObject();
-                res.put("success", true);
-                res.put("method", "system_chooser");
-                call.resolve(res);
-            } catch (Throwable chooserEx) {
-                call.reject("Could not launch nearby services: " + chooserEx.getMessage());
+                retriever.release();
+            } catch (Throwable ignored) {
             }
         }
     }

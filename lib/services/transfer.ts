@@ -211,7 +211,7 @@ export async function storeTransferredMediaItem(
   let thumbnailUri: string | null = null
   if (item.mediaType === 'photo') {
     try {
-      thumbnailUri = await generateImageThumbnail(objectUrl, 280)
+      thumbnailUri = await generateImageThumbnail(objectUrl, 640)
     } catch {
       thumbnailUri = objectUrl
     }

@@ -40,9 +40,29 @@ export interface NativeDeviceMediaPlugin {
     videos: DeviceMediaItem[]
   }>
   readMediaFile(options: { uri: string }): Promise<{ data: string; size: number }>
+  getMediaPreview(options: {
+    uri: string
+    id?: string
+    type?: 'photo' | 'video'
+    size?: number
+    orientation?: number
+    maxSize?: number
+  }): Promise<{ thumbnail?: string }>
   shareZipFile(options: { data: string; filename: string; title?: string }): Promise<{ success: boolean }>
   saveZipFile(options: { data: string; filename: string }): Promise<{ success: boolean; path?: string }>
-  openNearbyServices(options?: { text?: string; title?: string }): Promise<{ success: boolean; method: string }>
+}
+
+function toRenderableThumbnailUrl(thumbnail?: string): string | undefined {
+  if (!thumbnail) return undefined
+  if (
+    thumbnail.startsWith('data:') ||
+    thumbnail.startsWith('http://') ||
+    thumbnail.startsWith('https://') ||
+    thumbnail.startsWith('blob:')
+  ) {
+    return thumbnail
+  }
+  return Capacitor.isNativePlatform() ? Capacitor.convertFileSrc(thumbnail) : thumbnail
 }
 
 export const NativeDeviceMedia = registerPlugin<NativeDeviceMediaPlugin>('DeviceMedia')
@@ -190,8 +210,14 @@ export async function getDeviceMedia(
     try {
       const res = await NativeDeviceMedia.getDeviceMedia({ type, limit, includeThumbnails })
       return {
-        images: res.images || [],
-        videos: res.videos || [],
+        images: (res.images || []).map((item) => ({
+          ...item,
+          thumbnail: toRenderableThumbnailUrl(item.thumbnail),
+        })),
+        videos: (res.videos || []).map((item) => ({
+          ...item,
+          thumbnail: toRenderableThumbnailUrl(item.thumbnail),
+        })),
       }
     } catch (err) {
       console.error('Native getDeviceMedia failed:', err)
@@ -428,39 +454,29 @@ export function addWebMediaItems(files: FileList | File[]): Promise<DeviceMediaI
 }
 
 /**
- * Trigger physical Android Nearby Share / Quick Share or Web Share.
+ * Retrieve a crisp high-resolution cached preview URL for a device media item.
  */
-export async function openNearbyServices(options?: { text?: string; title?: string }): Promise<boolean> {
-  const shareText = options?.text || 'Memento — Offline Trip Memory Sharing'
-  const shareTitle = options?.title || 'Quick Share / Nearby'
-
-  if (Capacitor.isNativePlatform()) {
+export async function getMediaPreviewUrl(
+  item: DeviceMediaItem,
+  maxSize: number = 1280
+): Promise<string | null> {
+  if (Capacitor.isNativePlatform() && item.uri && item.uri.startsWith('content://')) {
     try {
-      const res = await NativeDeviceMedia.openNearbyServices({ text: shareText, title: shareTitle })
-      return res.success
-    } catch (err) {
-      console.warn('Native openNearbyServices failed:', err)
-    }
-  }
-
-  // Web fallback using Web Share API
-  if (typeof navigator !== 'undefined' && 'share' in navigator) {
-    try {
-      await navigator.share({
-        title: shareTitle,
-        text: shareText,
-        url: window.location.origin,
+      const res = await NativeDeviceMedia.getMediaPreview({
+        uri: item.uri,
+        id: item.id,
+        type: item.type,
+        size: item.size,
+        orientation: item.orientation,
+        maxSize,
       })
-      return true
-    } catch (err: unknown) {
-      if ((err as Error)?.name !== 'AbortError') {
-        console.warn('Web share failed:', err)
-      }
-      return false
+      return toRenderableThumbnailUrl(res?.thumbnail) ?? item.thumbnail ?? null
+    } catch (err) {
+      console.warn('Native getMediaPreview failed:', err)
+      return item.thumbnail ?? null
     }
   }
-
-  return false
+  return item.uri || item.thumbnail || null
 }
 
 // ─── Trip Media Management (IndexedDB) ──────────────────────────────────────────

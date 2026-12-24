@@ -25,6 +25,7 @@ import {
   checkMediaPermission,
   getCachedMediaPermission,
   getDeviceMedia,
+  getMediaPreviewUrl,
   requestMediaPermission,
   type DeviceMediaItem,
   type MediaPermissionStatus,
@@ -128,6 +129,7 @@ export default function MediaPage() {
   const [loading, setLoading] = useState<boolean>(true)
   const [permission, setPermission] = useState<MediaPermissionStatus>(() => getCachedMediaPermission())
   const [previewItem, setPreviewItem] = useState<DeviceMediaItem | null>(null)
+  const [previewHighResUrl, setPreviewHighResUrl] = useState<string | null>(null)
 
   const [activeZipDate, setActiveZipDate] = useState<{
     dateKey: string
@@ -167,6 +169,20 @@ export default function MediaPage() {
   useEffect(() => {
     loadMedia()
   }, [])
+
+  useEffect(() => {
+    let active = true
+    setPreviewHighResUrl(null)
+    if (!previewItem) return
+    getMediaPreviewUrl(previewItem, 1280)
+      .then((url) => {
+        if (active && url) setPreviewHighResUrl(url)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [previewItem])
 
   const handleRequestPermission = async () => {
     const res = await requestMediaPermission()
@@ -769,10 +785,10 @@ export default function MediaPage() {
                   alt={previewItem.name}
                   className="max-h-full max-w-full object-contain"
                 />
-              ) : previewItem.thumbnail ? (
+              ) : (previewHighResUrl || previewItem.thumbnail) ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={previewItem.thumbnail}
+                  src={previewHighResUrl || previewItem.thumbnail}
                   alt={previewItem.name}
                   className="max-h-full max-w-full object-contain"
                 />

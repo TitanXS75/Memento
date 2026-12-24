@@ -34,9 +34,12 @@ export interface MediaLightboxModalProps<T extends LightboxItem = LightboxItem> 
 }
 
 function getItemSrc(item: LightboxItem): string {
-  if ('localStorageReference' in item && item.localStorageReference) return item.localStorageReference
+  if ('localStorageReference' in item && item.localStorageReference && !item.localStorageReference.startsWith('content://')) {
+    return item.localStorageReference
+  }
   if ('thumbnailUri' in item && item.thumbnailUri) return item.thumbnailUri
   if ('thumbnail' in item && item.thumbnail) return item.thumbnail
+  if ('uri' in item && item.uri && !item.uri.startsWith('content://')) return item.uri
   return ''
 }
 
